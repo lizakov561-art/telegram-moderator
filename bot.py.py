@@ -1,6 +1,9 @@
 import sqlite3
 import re
 from datetime import datetime, timedelta, timezone
+import os
+import threading
+from http.server import HTTPServer, BaseHTTPRequestHandler
 
 from telegram import Update, ChatPermissions
 from telegram.ext import (
@@ -15,7 +18,7 @@ from telegram.ext import (
 # НАСТРОЙКИ
 # =====================================
 
-TOKEN = "YOUR_BOT_TOKEN"
+TOKEN = os.getenv("TOKEN")
 
 DB_NAME = "bot_database.db"
 
@@ -398,6 +401,19 @@ def main():
 
     app.run_polling()
 
+class HealthCheckHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"Bot is running!")
 
+
+def run_web_server():
+    port = int(os.environ.get("PORT", 8000))
+    server = HTTPServer(("0.0.0.0", port), HealthCheckHandler)
+    server.serve_forever()
+
+
+threading.Thread(target=run_web_server, daemon=True).start()
 if __name__ == "__main__":
     main()
